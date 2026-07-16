@@ -1,11 +1,24 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { Mail, MapPin, Sparkles, Calendar, ChevronDown } from "lucide-react";
+import {
+  Mail,
+  MapPin,
+  Sparkles,
+  Calendar,
+  ChevronDown,
+  Pencil,
+  Share2,
+  X,
+  Check,
+  Copy,
+  User,
+} from "lucide-react";
 import { useWeddingStore, resolvePhase } from "@/lib/store";
 import { phaseMeta } from "@/lib/phase";
 import { formatWeddingDate } from "@/lib/format";
 import { useVisitTracker } from "@/hooks/useVisitTracker";
+import { useGuestName } from "@/hooks/useGuestName";
 import Countdown from "@/components/ui/Countdown";
 import FloralDivider from "@/components/ui/FloralDivider";
 
@@ -25,6 +38,37 @@ export default function Home() {
   const phase = resolvePhase(settings);
   const meta = phaseMeta[phase];
   const [opened, setOpened] = useState(false);
+
+  // 个性化请柬：宾客姓名（来自 ?guest= 或本地编辑）
+  const { guestName, updateGuestName, buildShareLink } = useGuestName();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const openEditor = () => {
+    setDraft(guestName);
+    setEditing(true);
+  };
+  const saveDraft = () => {
+    updateGuestName(draft);
+    setEditing(false);
+  };
+  const copyShareLink = async () => {
+    const target = draft.trim() || guestName;
+    const link = buildShareLink(target);
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = link;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2200);
+  };
 
   const [groomSurname, ...groomRest] = groom;
   const [brideSurname, ...brideRest] = bride;
@@ -62,6 +106,11 @@ export default function Home() {
                   <p className="font-display text-[10px] uppercase tracking-widest2 text-gold-400">
                     Invitation
                   </p>
+                  {guestName && (
+                    <p className="font-display text-xs italic text-blush-400">
+                      亲爱的 {guestName}
+                    </p>
+                  )}
                   <p className="font-display text-xl font-medium text-ink-900">
                     {groom} & {bride}
                   </p>
@@ -107,8 +156,32 @@ export default function Home() {
               {meta.tag} · {meta.label}
             </span>
 
+            {/* 个性化称呼：亲爱的 [宾客] */}
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <p className="font-display text-base italic text-ink-700 md:text-lg">
+                {guestName ? (
+                  <>
+                    亲爱的 <span className="text-blush-400">{guestName}</span>
+                  </>
+                ) : (
+                  "致 最珍贵的你"
+                )}
+              </p>
+              <button
+                onClick={openEditor}
+                className="inline-flex items-center gap-1 rounded-full border border-gold-300/50 bg-cream-50/80 px-2.5 py-1 font-display text-[10px] uppercase tracking-widest2 text-gold-400 transition hover:bg-cream-100"
+                title="编辑宾客姓名"
+              >
+                <Pencil size={11} />
+                编辑
+              </button>
+            </div>
+            <p className="mt-1.5 font-serif text-xs text-ink-700/70">
+              我们诚挚地邀请你出席这场以爱为名的相聚
+            </p>
+
             {/* 新人姓名：放大衬线排版 */}
-            <div className="mt-8 flex flex-col items-center gap-3 md:gap-4">
+            <div className="mt-6 flex flex-col items-center gap-3 md:gap-4">
               <div className="flex items-baseline gap-4 md:gap-6">
                 <NameBlock surname={groomSurname} rest={groomRest.join("")} />
                 <span className="font-display text-2xl italic text-blush-300 md:text-4xl">
@@ -245,6 +318,100 @@ export default function Home() {
           </p>
         </motion.div>
       </section>
+
+      {/* 浮动：定制专属请柬 */}
+      <motion.button
+        onClick={openEditor}
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ delay: 1, duration: 0.5 }}
+        className="fixed bottom-6 right-6 z-30 flex items-center gap-2 rounded-full border border-gold-300/60 bg-cream-50/90 px-4 py-2.5 font-display text-xs tracking-widest2 text-gold-500 shadow-card backdrop-blur transition hover:bg-cream-100 md:bottom-8 md:right-8"
+      >
+        <Share2 size={14} />
+        定制专属请柬
+      </motion.button>
+
+      {/* 编辑宾客姓名模态框 */}
+      <AnimatePresence>
+        {editing && (
+          <motion.div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/30 px-6 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setEditing(false)}
+          >
+            <motion.div
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, y: 20, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.98 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full max-w-md rounded-3xl border border-gold-300/40 bg-cream-50 p-6 shadow-card"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-gold-500">
+                  <User size={16} />
+                  <span className="font-display text-xs uppercase tracking-widest2">
+                    专属请柬
+                  </span>
+                </div>
+                <button
+                  onClick={() => setEditing(false)}
+                  className="text-ink-700/60 transition hover:text-ink-900"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <h3 className="mt-3 font-display text-xl font-medium text-ink-900">
+                为这位宾客定制请柬
+              </h3>
+              <p className="mt-1 font-serif text-xs leading-relaxed text-ink-700/70">
+                填写宾客姓名后保存，或复制专属链接分享给 Ta —— 每位朋友都将收到一份独属自己姓名的请柬。
+              </p>
+
+              <label className="mt-5 block font-display text-[10px] uppercase tracking-widest2 text-gold-400">
+                Guest Name
+              </label>
+              <input
+                autoFocus
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") saveDraft();
+                }}
+                placeholder="例如：张伟 / Linda"
+                className="mt-2 w-full rounded-2xl border border-cream-300 bg-cream-100/50 px-4 py-3 font-serif text-sm text-ink-900 outline-none transition focus:border-gold-300 focus:bg-cream-50"
+              />
+
+              <div className="mt-5 flex items-center gap-2">
+                <button
+                  onClick={saveDraft}
+                  className="btn-primary flex flex-1 items-center justify-center gap-1.5"
+                >
+                  <Check size={14} />
+                  保存
+                </button>
+                <button
+                  onClick={copyShareLink}
+                  className="btn-ghost flex flex-1 items-center justify-center gap-1.5"
+                >
+                  {copied ? <Check size={14} /> : <Copy size={14} />}
+                  {copied ? "已复制" : "复制专属链接"}
+                </button>
+              </div>
+
+              {guestName && (
+                <p className="mt-4 text-center font-serif text-[11px] text-ink-700/60">
+                  当前请柬专属：
+                  <span className="text-blush-400">{guestName}</span>
+                </p>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
