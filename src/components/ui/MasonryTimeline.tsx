@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import type { Photo } from "@/lib/types";
+import { photoDateKey } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import Lightbox from "./Lightbox";
 
@@ -9,34 +10,31 @@ interface MasonryTimelineProps {
   className?: string;
 }
 
-// 时间线分组：按 createdAt 的"年-月"聚合，组内按时间升序，组间按时间降序（最新在前）
+// 时间线分组：按 createdAt 的"YYYY-MM-DD"聚合，组内按 order 升序，组间按日期降序（最新在前）
 function groupByTimeline(photos: Photo[]) {
   const groups = new Map<string, Photo[]>();
   for (const p of photos) {
-    const d = new Date(p.createdAt);
-    if (isNaN(d.getTime())) continue;
-    const key = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const key = photoDateKey(p.createdAt);
+    if (!key) continue;
     const arr = groups.get(key) ?? [];
     arr.push(p);
     groups.set(key, arr);
   }
-  // 组内升序
+  // 组内按 order 升序（同日期内的展示顺序）
   for (const arr of groups.values()) {
-    arr.sort(
-      (a, b) =>
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-    );
+    arr.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   }
-  // 组间降序（最新月份在前）
+  // 组间按日期降序（最新日期在前）
   return Array.from(groups.entries()).sort((a, b) =>
     b[0].localeCompare(a[0]),
   );
 }
 
-// 中文月份展示
-function formatMonthLabel(key: string) {
-  const [y, m] = key.split(".");
-  return `${y} · ${m} 月`;
+// 中文日期展示：key 形如 "2026-10-01"
+function formatDateLabel(key: string) {
+  const [y, m, d] = key.split("-");
+  if (!y || !m || !d) return key;
+  return `${y} 年 ${m} 月 ${d} 日`;
 }
 
 export default function MasonryTimeline({
@@ -74,7 +72,7 @@ export default function MasonryTimeline({
                 <span className="relative inline-flex h-3 w-3 rounded-full bg-gold-400" />
               </span>
               <span className="font-display text-sm font-medium tracking-widest2 text-gold-500 md:text-base">
-                {formatMonthLabel(key)}
+                {formatDateLabel(key)}
               </span>
               <span className="h-px flex-1 bg-gradient-to-r from-gold-300/40 to-transparent" />
               <span className="font-num text-xs text-ink-700/60">

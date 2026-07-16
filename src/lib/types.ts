@@ -58,6 +58,7 @@ export interface Photo {
   createdAt: string; // ISO
   width: number;
   height: number;
+  order: number; // 同日期内的排序权重，越小越靠前
 }
 
 export interface MenuItem {
