@@ -1,11 +1,12 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Users, Armchair, BarChart3, Settings, LogOut, Heart } from "lucide-react";
+import { Users, Armchair, BarChart3, Settings, LogOut, Heart, Image } from "lucide-react";
 import { useWeddingStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 const adminNav = [
   { to: "/admin/guests", label: "宾客管理", icon: Users },
   { to: "/admin/seating", label: "席位安排", icon: Armchair },
+  { to: "/admin/photos", label: "照片墙", icon: Image },
   { to: "/admin/stats", label: "访问统计", icon: BarChart3 },
   { to: "/admin/settings", label: "网站设置", icon: Settings },
 ];

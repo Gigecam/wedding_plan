@@ -62,6 +62,9 @@ interface WeddingState {
   addWhisper: (content: string) => void;
   markWhisperRead: (id: string) => void;
   addPhoto: (url: string, caption: string) => void;
+  updatePhoto: (id: string, patch: Partial<Pick<Photo, "caption" | "url">>) => void;
+  removePhoto: (id: string) => void;
+  reorderPhotos: (ids: string[]) => void;
   recordVisit: (path: string, label: string) => void;
   login: (password: string) => boolean;
   logout: () => void;
@@ -235,6 +238,30 @@ export const useWeddingStore = create<WeddingState>()(
             ...s.photos,
           ],
         })),
+
+      updatePhoto: (pid, patch) =>
+        set((s) => ({
+          photos: s.photos.map((p) =>
+            p.id === pid ? { ...p, ...patch } : p,
+          ),
+        })),
+
+      removePhoto: (pid) =>
+        set((s) => ({
+          photos: s.photos.filter((p) => p.id !== pid),
+        })),
+
+      // 按给定 id 顺序重排照片墙
+      reorderPhotos: (ids) =>
+        set((s) => {
+          const map = new Map(s.photos.map((p) => [p.id, p]));
+          const next = ids
+            .map((pid) => map.get(pid))
+            .filter((p): p is Photo => Boolean(p));
+          // 保留未在 ids 中的尾部
+          const rest = s.photos.filter((p) => !ids.includes(p.id));
+          return { photos: [...next, ...rest] };
+        }),
 
       recordVisit: (path, label) =>
         set((s) => {

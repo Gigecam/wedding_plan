@@ -18,6 +18,7 @@ import Whisper from "@/pages/Whisper";
 import Login from "@/pages/admin/Login";
 import Guests from "@/pages/admin/Guests";
 import Seating from "@/pages/admin/Seating";
+import Photos from "@/pages/admin/Photos";
 import Stats from "@/pages/admin/Stats";
 import Settings from "@/pages/admin/Settings";
 
@@ -59,6 +60,7 @@ export default function App() {
           <Route index element={<Navigate to="/admin/guests" replace />} />
           <Route path="guests" element={<Guests />} />
           <Route path="seating" element={<Seating />} />
+          <Route path="photos" element={<Photos />} />
           <Route path="stats" element={<Stats />} />
           <Route path="settings" element={<Settings />} />
         </Route>
