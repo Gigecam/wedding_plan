@@ -16,9 +16,9 @@ const img = (prompt: string, size = "landscape_4_3") =>
   )}&image_size=${size}`;
 
 export const seedSettings: Settings = {
-  coupleNames: "陈墨 · 林溪",
-  groomName: "陈墨",
-  brideName: "林溪",
+  coupleNames: "温敏 · 程丽慧",
+  groomName: "温敏",
+  brideName: "程丽慧",
   weddingDate: "2026-10-18T16:00:00+08:00",
   venue: "云栖玫瑰园 · 玫瑰厅",
   address: "杭州市西湖区云栖路 1 号",
@@ -64,18 +64,18 @@ export const seedTables: SeatTable[] = [
 ];
 
 export const seedPhotos: Photo[] = [
-  { id: "p1", url: img("a couple in soft beige wedding attire embracing under autumn maple leaves, film photography, warm golden light, editorial", "portrait_4_3"), caption: "初见 · 秋", createdAt: "2026-08-01T00:00:00Z", width: 800, height: 600 },
-  { id: "p2", url: img("romantic wedding couple holding hands walking through a misty sage green garden, soft pastel, xiaohongshu aesthetic", "landscape_4_3"), caption: "同行", createdAt: "2026-08-02T00:00:00Z", width: 800, height: 600 },
-  { id: "p3", url: img("close up of two wedding rings on a blush pink silk ribbon with eucalyptus leaves, minimal luxury", "square"), caption: "信物", createdAt: "2026-08-03T00:00:00Z", width: 800, height: 800 },
-  { id: "p4", url: img("bride in simple silk gown looking out a window, soft morning light, candid film portrait", "portrait_4_3"), caption: "晨光", createdAt: "2026-08-04T00:00:00Z", width: 800, height: 600 },
-  { id: "p5", url: img("a couple laughing together at a cafe with two lattes, cozy autumn afternoon, warm tones", "landscape_4_3"), caption: "一杯拿铁的开始", createdAt: "2026-08-05T00:00:00Z", width: 800, height: 600 },
-  { id: "p6", url: img("wedding bouquet of blush peonies and sage eucalyptus wrapped in cream ribbon on marble", "square"), caption: "手捧", createdAt: "2026-08-06T00:00:00Z", width: 800, height: 800 },
-  { id: "p7", url: img("couple silhouette against golden sunset over a rose garden, dreamy backlight", "landscape_16_9"), caption: "落日玫瑰园", createdAt: "2026-08-07T00:00:00Z", width: 800, height: 450 },
-  { id: "p8", url: img("two coffee cups and a shared notebook on a wooden table, autumn leaves outside window", "square"), caption: "日常", createdAt: "2026-08-08T00:00:00Z", width: 800, height: 800 },
-  { id: "p9", url: img("groom in beige suit adjusting bride's veil, intimate moment, film grain", "portrait_4_3"), caption: "整理", createdAt: "2026-08-09T00:00:00Z", width: 800, height: 600 },
-  { id: "p10", url: img("a vintage wedding invitation card with gold foil and pressed flowers on cream linen", "landscape_4_3"), caption: "请柬", createdAt: "2026-08-10T00:00:00Z", width: 800, height: 600 },
-  { id: "p11", url: img("couple sitting back to back in a sunlit garden reading books, peaceful, sage green palette", "portrait_4_3"), caption: "午后", createdAt: "2026-08-11T00:00:00Z", width: 800, height: 600 },
-  { id: "p12", url: img("hands intertwined showing engagement ring, blurred bokeh of string lights behind", "square"), caption: "是的", createdAt: "2026-08-12T00:00:00Z", width: 800, height: 800 },
+  { id: "p1", url: img("a couple in soft beige wedding attire embracing under autumn maple leaves, film photography, warm golden light, editorial", "portrait_4_3"), caption: "初见 · 秋", createdAt: "2025-10-01T00:00:00Z", width: 800, height: 600, order: 0 },
+  { id: "p2", url: img("romantic wedding couple holding hands walking through a misty sage green garden, soft pastel, xiaohongshu aesthetic", "landscape_4_3"), caption: "同行", createdAt: "2025-10-01T00:00:00Z", width: 800, height: 600, order: 1 },
+  { id: "p3", url: img("close up of two wedding rings on a blush pink silk ribbon with eucalyptus leaves, minimal luxury", "square"), caption: "信物", createdAt: "2025-10-01T00:00:00Z", width: 800, height: 800, order: 2 },
+  { id: "p4", url: img("bride in simple silk gown looking out a window, soft morning light, candid film portrait", "portrait_4_3"), caption: "晨光", createdAt: "2026-03-12T00:00:00Z", width: 800, height: 600, order: 0 },
+  { id: "p5", url: img("a couple laughing together at a cafe with two lattes, cozy autumn afternoon, warm tones", "landscape_4_3"), caption: "一杯拿铁的开始", createdAt: "2026-03-12T00:00:00Z", width: 800, height: 600, order: 1 },
+  { id: "p6", url: img("wedding bouquet of blush peonies and sage eucalyptus wrapped in cream ribbon on marble", "square"), caption: "手捧", createdAt: "2026-03-12T00:00:00Z", width: 800, height: 800, order: 2 },
+  { id: "p7", url: img("couple silhouette against golden sunset over a rose garden, dreamy backlight", "landscape_16_9"), caption: "落日玫瑰园", createdAt: "2026-03-12T00:00:00Z", width: 800, height: 450, order: 3 },
+  { id: "p8", url: img("two coffee cups and a shared notebook on a wooden table, autumn leaves outside window", "square"), caption: "日常", createdAt: "2026-06-08T00:00:00Z", width: 800, height: 800, order: 0 },
+  { id: "p9", url: img("groom in beige suit adjusting bride's veil, intimate moment, film grain", "portrait_4_3"), caption: "整理", createdAt: "2026-06-08T00:00:00Z", width: 800, height: 600, order: 1 },
+  { id: "p10", url: img("a vintage wedding invitation card with gold foil and pressed flowers on cream linen", "landscape_4_3"), caption: "请柬", createdAt: "2026-06-08T00:00:00Z", width: 800, height: 600, order: 2 },
+  { id: "p11", url: img("couple sitting back to back in a sunlit garden reading books, peaceful, sage green palette", "portrait_4_3"), caption: "午后", createdAt: "2026-09-20T00:00:00Z", width: 800, height: 600, order: 0 },
+  { id: "p12", url: img("hands intertwined showing engagement ring, blurred bokeh of string lights behind", "square"), caption: "是的", createdAt: "2026-09-20T00:00:00Z", width: 800, height: 800, order: 1 },
 ];
 
 export const seedMenu: MenuItem[] = [

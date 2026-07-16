@@ -62,6 +62,13 @@ interface WeddingState {
   addWhisper: (content: string) => void;
   markWhisperRead: (id: string) => void;
   addPhoto: (url: string, caption: string) => void;
+  updatePhoto: (id: string, patch: Partial<Pick<Photo, "caption" | "url">>) => void;
+  removePhoto: (id: string) => void;
+  reorderPhotos: (ids: string[]) => void;
+  // 修改照片日期（ISO 字符串）；改日期后会自动归到对应日期组，order 设为该日期组末尾
+  setPhotoDate: (id: string, dateISO: string) => void;
+  // 同日期内重排：传入该日期组的照片 id 顺序
+  reorderPhotosInDate: (dateKey: string, ids: string[]) => void;
   recordVisit: (path: string, label: string) => void;
   login: (password: string) => boolean;
   logout: () => void;
@@ -81,6 +88,13 @@ const labelMap: Record<string, string> = {
   "/live": "实时照片",
   "/whisper": "悄悄话",
 };
+
+// 从 ISO 字符串提取 "YYYY-MM-DD" 日期键
+export function photoDateKey(iso: string): string {
+  if (!iso) return "";
+  // 兼容只含日期 "YYYY-MM-DD" 或完整 ISO "YYYY-MM-DDTHH:mm:ss..."
+  return iso.slice(0, 10);
+}
 
 export const useWeddingStore = create<WeddingState>()(
   persist(
@@ -222,19 +236,77 @@ export const useWeddingStore = create<WeddingState>()(
         })),
 
       addPhoto: (url, caption) =>
+        set((s) => {
+          // 新照片默认日期为今天，order 设为该日期组末尾
+          const todayKey = photoDateKey(new Date().toISOString());
+          const sameDateCount = s.photos.filter(
+            (p) => photoDateKey(p.createdAt) === todayKey,
+          ).length;
+          return {
+            photos: [
+              {
+                id: id(),
+                url,
+                caption,
+                createdAt: new Date().toISOString(),
+                width: 800,
+                height: 600,
+                order: sameDateCount,
+              },
+              ...s.photos,
+            ],
+          };
+        }),
+
+      updatePhoto: (pid, patch) =>
         set((s) => ({
-          photos: [
-            {
-              id: id(),
-              url,
-              caption,
-              createdAt: new Date().toISOString(),
-              width: 800,
-              height: 600,
-            },
-            ...s.photos,
-          ],
+          photos: s.photos.map((p) =>
+            p.id === pid ? { ...p, ...patch } : p,
+          ),
         })),
+
+      removePhoto: (pid) =>
+        set((s) => ({
+          photos: s.photos.filter((p) => p.id !== pid),
+        })),
+
+      // 按给定 id 顺序重排照片墙（兼容旧调用，全局重排，并写入 order）
+      reorderPhotos: (ids) =>
+        set((s) => {
+          const map = new Map(s.photos.map((p) => [p.id, p]));
+          const next = ids
+            .map((pid) => map.get(pid))
+            .filter((p): p is Photo => Boolean(p));
+          // 保留未在 ids 中的尾部
+          const rest = s.photos.filter((p) => !ids.includes(p.id));
+          return { photos: [...next, ...rest] };
+        }),
+
+      // 修改照片日期：归到目标日期组，order 设为该组末尾
+      setPhotoDate: (pid, dateISO) =>
+        set((s) => ({
+          photos: s.photos.map((p) => {
+            if (p.id !== pid) return p;
+            const targetKey = photoDateKey(dateISO);
+            const sameDateCount = s.photos.filter(
+              (q) => q.id !== pid && photoDateKey(q.createdAt) === targetKey,
+            ).length;
+            return { ...p, createdAt: dateISO, order: sameDateCount };
+          }),
+        })),
+
+      // 同日期内重排：按传入 ids 顺序重写 order（0,1,2...）
+      reorderPhotosInDate: (dateKey, ids) =>
+        set((s) => {
+          const orderMap = new Map(ids.map((pid, i) => [pid, i]));
+          return {
+            photos: s.photos.map((p) =>
+              photoDateKey(p.createdAt) === dateKey && orderMap.has(p.id)
+                ? { ...p, order: orderMap.get(p.id)! }
+                : p,
+            ),
+          };
+        }),
 
       recordVisit: (path, label) =>
         set((s) => {
@@ -285,6 +357,18 @@ export const useWeddingStore = create<WeddingState>()(
     }),
     {
       name: "wedding-store-v1",
+      version: 2,
+      // 迁移：为旧版本中缺失 order 字段的照片补默认值
+      migrate: (persisted: any, version: number) => {
+        if (!persisted) return persisted;
+        if (version < 2 && Array.isArray(persisted.photos)) {
+          persisted.photos = persisted.photos.map((p: any) => ({
+            ...p,
+            order: typeof p.order === "number" ? p.order : 0,
+          }));
+        }
+        return persisted;
+      },
       partialize: (state) => ({
         settings: state.settings,
         guests: state.guests,
