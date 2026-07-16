@@ -16,9 +16,9 @@ const img = (prompt: string, size = "landscape_4_3") =>
   )}&image_size=${size}`;
 
 export const seedSettings: Settings = {
-  coupleNames: "陈墨 · 林溪",
-  groomName: "陈墨",
-  brideName: "林溪",
+  coupleNames: "温敏 · 程丽慧",
+  groomName: "温敏",
+  brideName: "程丽慧",
   weddingDate: "2026-10-18T16:00:00+08:00",
   venue: "云栖玫瑰园 · 玫瑰厅",
   address: "杭州市西湖区云栖路 1 号",

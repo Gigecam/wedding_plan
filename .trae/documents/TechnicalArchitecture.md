@@ -136,7 +136,7 @@ erDiagram
 使用 localStorage JSON 结构（伪 DDL）：
 ```json
 {
-  "wedding_settings": { "coupleNames": "陈墨 · 林溪", "weddingDate": "2026-10-18T16:00:00+08:00", "venue": "云栖玫瑰园", "address": "杭州市西湖区云栖路 1 号", "adminPassword": "love2026" },
+  "wedding_settings": { "coupleNames": "温敏 · 程丽慧", "weddingDate": "2026-10-18T16:00:00+08:00", "venue": "云栖玫瑰园", "address": "杭州市西湖区云栖路 1 号", "adminPassword": "love2026" },
   "wedding_guests": [{ "id": "g1", "name": "张伟", "phone": "13800000000", "attendees": 2, "diet": "无", "rsvpStatus": "pending", "tableId": null }],
   "wedding_wishes": [{ "id": "w1", "name": "李娜", "content": "祝你们白头偕老！", "createdAt": "2026-09-01T10:00:00Z", "likes": 3 }],
   "wedding_whispers": [{ "id": "wh1", "content": "新娘今天真美", "createdAt": "2026-10-18T12:00:00Z", "read": false }],
