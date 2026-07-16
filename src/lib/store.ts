@@ -1,0 +1,308 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type {
+  Settings,
+  Guest,
+  Wish,
+  Whisper,
+  SeatTable,
+  Photo,
+  MenuItem,
+  ScheduleItem,
+  VisitStat,
+  RsvpStatus,
+  Phase,
+} from "./types";
+import {
+  seedSettings,
+  seedGuests,
+  seedWishes,
+  seedWhispers,
+  seedTables,
+  seedPhotos,
+  seedMenu,
+  seedSchedule,
+} from "./seed";
+import { computePhase } from "./phase";
+
+export const id = () => Math.random().toString(36).slice(2, 10);
+
+interface WeddingState {
+  settings: Settings;
+  guests: Guest[];
+  wishes: Wish[];
+  whispers: Whisper[];
+  tables: SeatTable[];
+  photos: Photo[];
+  menu: MenuItem[];
+  schedule: ScheduleItem[];
+  stats: VisitStat[];
+  // 管理员会话
+  adminAuthed: boolean;
+  // 已记录访问的访客指纹（用于 UV）
+  visitor: string;
+
+  // actions
+  updateSettings: (patch: Partial<Settings>) => void;
+  addGuest: (g: Omit<Guest, "id">) => void;
+  updateGuest: (id: string, patch: Partial<Guest>) => void;
+  removeGuest: (id: string) => void;
+  setGuestRsvp: (
+    name: string,
+    phone: string,
+    attendees: number,
+    diet: string,
+  ) => void;
+  assignTable: (guestId: string, tableId: string | null) => void;
+  addTable: (t: Omit<SeatTable, "id">) => void;
+  updateTable: (id: string, patch: Partial<SeatTable>) => void;
+  removeTable: (id: string) => void;
+  addWish: (name: string, avatar: string, content: string) => void;
+  likeWish: (id: string) => void;
+  addWhisper: (content: string) => void;
+  markWhisperRead: (id: string) => void;
+  addPhoto: (url: string, caption: string) => void;
+  recordVisit: (path: string, label: string) => void;
+  login: (password: string) => boolean;
+  logout: () => void;
+  resetAll: () => void;
+}
+
+const labelMap: Record<string, string> = {
+  "/": "婚礼请柬",
+  "/rsvp": "出席登记",
+  "/gallery": "照片墙",
+  "/schedule": "流程时间表",
+  "/dresscode": "Dresscode",
+  "/location": "地址导航",
+  "/wishes": "祝福留言板",
+  "/seat": "座位查询",
+  "/menu": "婚礼菜单",
+  "/live": "实时照片",
+  "/whisper": "悄悄话",
+};
+
+export const useWeddingStore = create<WeddingState>()(
+  persist(
+    (set, get) => ({
+      settings: seedSettings,
+      guests: seedGuests,
+      wishes: seedWishes,
+      whispers: seedWhispers,
+      tables: seedTables,
+      photos: seedPhotos,
+      menu: seedMenu,
+      schedule: seedSchedule,
+      stats: Object.entries(labelMap).map(([path, label]) => ({
+        path,
+        label,
+        pv: 0,
+        uv: 0,
+      })),
+      adminAuthed: false,
+      visitor: Math.random().toString(36).slice(2),
+
+      updateSettings: (patch) =>
+        set((s) => ({ settings: { ...s.settings, ...patch } })),
+
+      addGuest: (g) =>
+        set((s) => ({ guests: [...s.guests, { ...g, id: id() }] })),
+
+      updateGuest: (gid, patch) =>
+        set((s) => ({
+          guests: s.guests.map((g) => (g.id === gid ? { ...g, ...patch } : g)),
+        })),
+
+      removeGuest: (gid) =>
+        set((s) => ({ guests: s.guests.filter((g) => g.id !== gid) })),
+
+      setGuestRsvp: (name, phone, attendees, diet) =>
+        set((s) => {
+          const existing = s.guests.find(
+            (g) => g.name === name || g.phone === phone,
+          );
+          if (existing) {
+            return {
+              guests: s.guests.map((g) =>
+                g.id === existing.id
+                  ? {
+                      ...g,
+                      name,
+                      phone,
+                      attendees,
+                      diet,
+                      rsvpStatus: "attending" as RsvpStatus,
+                    }
+                  : g,
+              ),
+            };
+          }
+          return {
+            guests: [
+              ...s.guests,
+              {
+                id: id(),
+                name,
+                phone,
+                attendees,
+                diet,
+                rsvpStatus: "attending" as RsvpStatus,
+                tableId: null,
+                group: "现场登记",
+              },
+            ],
+          };
+        }),
+
+      assignTable: (guestId, tableId) =>
+        set((s) => ({
+          guests: s.guests.map((g) =>
+            g.id === guestId ? { ...g, tableId } : g,
+          ),
+        })),
+
+      addTable: (t) =>
+        set((s) => ({ tables: [...s.tables, { ...t, id: id() }] })),
+
+      updateTable: (tid, patch) =>
+        set((s) => ({
+          tables: s.tables.map((t) =>
+            t.id === tid ? { ...t, ...patch } : t,
+          ),
+        })),
+
+      removeTable: (tid) =>
+        set((s) => ({
+          tables: s.tables.filter((t) => t.id !== tid),
+          guests: s.guests.map((g) =>
+            g.tableId === tid ? { ...g, tableId: null } : g,
+          ),
+        })),
+
+      addWish: (name, avatar, content) =>
+        set((s) => ({
+          wishes: [
+            {
+              id: id(),
+              name: name || "匿名宾客",
+              avatar: avatar || "🌿",
+              content,
+              createdAt: new Date().toISOString(),
+              likes: 0,
+            },
+            ...s.wishes,
+          ],
+        })),
+
+      likeWish: (wid) =>
+        set((s) => ({
+          wishes: s.wishes.map((w) =>
+            w.id === wid ? { ...w, likes: w.likes + 1 } : w,
+          ),
+        })),
+
+      addWhisper: (content) =>
+        set((s) => ({
+          whispers: [
+            {
+              id: id(),
+              content,
+              createdAt: new Date().toISOString(),
+              read: false,
+            },
+            ...s.whispers,
+          ],
+        })),
+
+      markWhisperRead: (wid) =>
+        set((s) => ({
+          whispers: s.whispers.map((w) =>
+            w.id === wid ? { ...w, read: true } : w,
+          ),
+        })),
+
+      addPhoto: (url, caption) =>
+        set((s) => ({
+          photos: [
+            {
+              id: id(),
+              url,
+              caption,
+              createdAt: new Date().toISOString(),
+              width: 800,
+              height: 600,
+            },
+            ...s.photos,
+          ],
+        })),
+
+      recordVisit: (path, label) =>
+        set((s) => {
+          const visitor = s.visitor;
+          const idx = s.stats.findIndex((st) => st.path === path);
+          if (idx === -1) {
+            return {
+              stats: [
+                ...s.stats,
+                { path, label, pv: 1, uv: 1 },
+              ],
+            };
+          }
+          const stat = s.stats[idx];
+          // 同一访客只计一次 UV
+          const seenKey = `__seen_${path}_${visitor}`;
+          const seen = localStorage.getItem(seenKey);
+          const newStats = s.stats.slice();
+          newStats[idx] = {
+            ...stat,
+            pv: stat.pv + 1,
+            uv: seen ? stat.uv : stat.uv + 1,
+          };
+          if (!seen) localStorage.setItem(seenKey, "1");
+          return { stats: newStats };
+        }),
+
+      login: (password) => {
+        const ok = password === get().settings.adminPassword;
+        if (ok) set({ adminAuthed: true });
+        return ok;
+      },
+
+      logout: () => set({ adminAuthed: false }),
+
+      resetAll: () =>
+        set({
+          settings: seedSettings,
+          guests: seedGuests,
+          wishes: seedWishes,
+          whispers: seedWhispers,
+          tables: seedTables,
+          photos: seedPhotos,
+          menu: seedMenu,
+          schedule: seedSchedule,
+          adminAuthed: false,
+        }),
+    }),
+    {
+      name: "wedding-store-v1",
+      partialize: (state) => ({
+        settings: state.settings,
+        guests: state.guests,
+        wishes: state.wishes,
+        whispers: state.whispers,
+        tables: state.tables,
+        photos: state.photos,
+        menu: state.menu,
+        schedule: state.schedule,
+        stats: state.stats,
+        visitor: state.visitor,
+      }),
+    },
+  ),
+);
+
+// 解析当前生效阶段（考虑 override）
+export function resolvePhase(settings: Settings, now: Date = new Date()): Phase {
+  if (settings.phaseOverride !== "auto") return settings.phaseOverride;
+  return computePhase(settings.weddingDate, now);
+}
