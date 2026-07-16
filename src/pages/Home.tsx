@@ -54,7 +54,9 @@ export default function Home() {
     setEditing(false);
   };
   const copyShareLink = async () => {
+    // 专属链接的目标宾客：优先用 input 里的草稿，其次当前请柬姓名
     const target = draft.trim() || guestName;
+    if (!target) return;
     const link = buildShareLink(target);
     try {
       await navigator.clipboard.writeText(link);

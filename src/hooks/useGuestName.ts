@@ -45,16 +45,15 @@ export function useGuestName() {
   );
 
   // 生成带 ?guest= 的专属分享链接
-  const buildShareLink = useCallback(
-    (name?: string) => {
-      const target = (name ?? guestName).trim();
-      const url = new URL(window.location.href);
-      if (target) url.searchParams.set("guest", target);
-      else url.searchParams.delete("guest");
-      return url.toString();
-    },
-    [guestName],
-  );
+  // 使用干净的 origin + pathname，只附加 ?guest=目标姓名，
+  // 避免把当前查看者的姓名或其它 URL 参数带进分享链接。
+  const buildShareLink = useCallback((name?: string) => {
+    const target = (name ?? guestName).trim();
+    const { origin, pathname } = window.location;
+    const url = new URL(pathname, origin);
+    if (target) url.searchParams.set("guest", target);
+    return url.toString();
+  }, [guestName]);
 
   return {
     guestName,
