@@ -44,6 +44,7 @@ export default function Home() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [copied, setCopied] = useState(false);
+  const [shareLink, setShareLink] = useState("");
 
   const openEditor = () => {
     setDraft(guestName);
@@ -58,17 +59,26 @@ export default function Home() {
     const target = draft.trim() || guestName;
     if (!target) return;
     const link = buildShareLink(target);
+    setShareLink(link);
+    let ok = false;
     try {
       await navigator.clipboard.writeText(link);
+      ok = true;
     } catch {
       const ta = document.createElement("textarea");
       ta.value = link;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
       document.body.appendChild(ta);
       ta.select();
-      document.execCommand("copy");
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
       document.body.removeChild(ta);
     }
-    setCopied(true);
+    setCopied(ok);
     setTimeout(() => setCopied(false), 2200);
   };
 
@@ -404,7 +414,39 @@ export default function Home() {
                 </button>
               </div>
 
-              {guestName && (
+              {shareLink && (
+                <div className="mt-4">
+                  <p className="mb-1.5 font-display text-[10px] uppercase tracking-widest2 text-gold-400">
+                    专属链接
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      readOnly
+                      value={shareLink}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onClick={(e) => e.currentTarget.select()}
+                      className="w-full rounded-xl border border-cream-300 bg-cream-100/50 px-3 py-2 font-num text-[11px] text-ink-700 outline-none focus:border-gold-300"
+                    />
+                    <button
+                      onClick={() => {
+                        setShareLink("");
+                        setCopied(false);
+                      }}
+                      className="rounded-xl bg-cream-200 p-2 text-ink-700 transition hover:bg-cream-300"
+                      title="收起"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                  <p className="mt-1.5 font-serif text-[10px] leading-relaxed text-ink-700/60">
+                    · 点击上方链接可全选复制；手机端长按亦可选中复制
+                    <br />· 若手机打开后未显示宾客姓名，请检查此链接是否以
+                    http://localhost 或内网 IP 开头（手机无法访问电脑本机地址）
+                  </p>
+                </div>
+              )}
+
+              {guestName && !shareLink && (
                 <p className="mt-4 text-center font-serif text-[11px] text-ink-700/60">
                   当前请柬专属：
                   <span className="text-blush-400">{guestName}</span>
